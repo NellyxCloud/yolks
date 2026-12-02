@@ -6,6 +6,16 @@ LABEL       author="Michael Parker" maintainer="Nellyx"
 RUN         useradd -m -d /home/container container
 STOPSIGNAL  SIGINT
 
+# Bullseye moved to archive.debian.org, so the sources the base image ships
+# answer 404 and every apt install fails. The archive Release files are expired,
+# which is what trusted=yes is for.
+RUN         sed -i \
+                -e 's|deb.debian.org/debian|archive.debian.org/debian|g' \
+                -e 's|security.debian.org/debian-security|archive.debian.org/debian-security|g' \
+                -e '/bullseye-updates/d' \
+                -e 's|^deb |deb [trusted=yes] |' \
+                /etc/apt/sources.list
+
 RUN         apt update \
             && apt -y install \
                 ffmpeg \
