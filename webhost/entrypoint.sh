@@ -6,7 +6,7 @@ INTERNAL_IP=$(ip route get 1 | awk '{print $(NF-2);exit}')
 export INTERNAL_IP
 
 PORT="${SERVER_PORT:-80}"
-ROOT="${DOCUMENT_ROOT:-/home/container/public}"
+ROOT="${DOCUMENT_ROOT:-/home/container}"
 [ -d "$ROOT" ] || ROOT=/home/container
 
 # Wings mounts the root filesystem read-only and only /tmp writable, so every
@@ -16,12 +16,35 @@ RUN=/tmp/nellyx-webhost
 rm -rf "$RUN"
 mkdir -p "$RUN"/client_body "$RUN"/proxy "$RUN"/fastcgi "$RUN"/uwsgi "$RUN"/scgi "$RUN"/sessions
 
+if [ -n "${SSL_CERT:-}" ] && [ -n "${SSL_KEY:-}" ] && [ -f "$SSL_CERT" ] && [ -f "$SSL_KEY" ]; then
+    LISTEN="listen $PORT ssl;"
+    TLS="http2 on;
+    ssl_certificate $SSL_CERT;
+    ssl_certificate_key $SSL_KEY;
+    ssl_protocols TLSv1.2 TLSv1.3;"
+else
+    LISTEN="listen $PORT;"
+    TLS=""
+fi
+
+# Under Wings the container already runs as the node user; only when started as
+# root (plain docker run) do the workers have to be dropped explicitly.
+if [ "$(id -u)" = "0" ]; then
+    NGINX_USER="user container;"
+    FPM_USER="user = container
+group = container"
+else
+    NGINX_USER=""
+    FPM_USER=""
+fi
+
 cat > "$RUN/php-fpm.conf" <<EOF
 [global]
 error_log = /proc/self/fd/2
 daemonize = no
 
 [www]
+$FPM_USER
 listen = $RUN/php-fpm.sock
 listen.mode = 0666
 pm = dynamic
@@ -36,6 +59,7 @@ php_value[upload_tmp_dir] = /tmp
 EOF
 
 cat > "$RUN/nginx.conf" <<EOF
+$NGINX_USER
 pid $RUN/nginx.pid;
 error_log /dev/stderr warn;
 
@@ -46,10 +70,22 @@ events {
 http {
     include /etc/nginx/mime.types;
     default_type application/octet-stream;
+
     access_log /dev/stdout;
     sendfile on;
+    tcp_nopush on;
+    tcp_nodelay on;
     keepalive_timeout 65;
+    server_tokens off;
     client_max_body_size 512m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 256;
+    gzip_proxied any;
+    gzip_types text/plain text/css text/xml application/json application/javascript application/xml+rss application/atom+xml image/svg+xml;
+
     client_body_temp_path $RUN/client_body;
     proxy_temp_path $RUN/proxy;
     fastcgi_temp_path $RUN/fastcgi;
@@ -57,10 +93,32 @@ http {
     scgi_temp_path $RUN/scgi;
 
     server {
-        listen $PORT;
+        $LISTEN
+        $TLS
         server_name _;
         root $ROOT;
         index index.php index.html index.htm;
+
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+        # The server root is the webroot, so dotfiles (.env, .git) must not be
+        # downloadable.
+        location ~ /\. {
+            deny all;
+        }
+
+        # A certificate or key left in the webroot would be served as a file.
+        location ~* \.(?:pem|key|crt)$ {
+            deny all;
+        }
+
+        location ~* \.(?:css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff2?|ttf|eot)$ {
+            expires 30d;
+            access_log off;
+            try_files \$uri =404;
+        }
 
         location / {
             try_files \$uri \$uri/ /index.php?\$query_string;
@@ -71,6 +129,7 @@ http {
             fastcgi_pass unix:$RUN/php-fpm.sock;
             fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
             fastcgi_param SERVER_PORT $PORT;
+            fastcgi_param HTTPS \$https if_not_empty;
         }
     }
 }

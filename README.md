@@ -55,11 +55,14 @@ rebuild is a security update.
 `ghcr.io/nellyxcloud/yolks:webhost` runs nginx mainline and PHP 8.4 FPM in one
 container. Wings mounts the root filesystem read-only, so on boot
 `/entrypoint.sh` generates the vhost, the php-fpm pool and every temp path under
-`/tmp/nellyx-webhost`, serves `$DOCUMENT_ROOT` (default
-`/home/container/public`, falling back to `/home/container`), starts php-fpm and
-then evaluates `STARTUP`. The egg in `eggs/webhost.json` is the matching
-contract (its startup points nginx at `/tmp/nellyx-webhost/nginx.conf`); import
-it from the panel.
+`/tmp/nellyx-webhost` — outside the server folder, so the file manager never
+shows them — starts php-fpm and then evaluates `STARTUP`.
+
+The server root is the webroot: uploaded files land where nginx serves them, and
+`DOCUMENT_ROOT` (Startup tab) points it at a subfolder when the app needs one.
+Dotfiles and `*.pem` / `*.key` / `*.crt` are refused, static assets get gzip and
+a 30-day cache, and setting `SSL_CERT` + `SSL_KEY` switches the listener to
+HTTPS with http2. The egg in `eggs/webhost.json` is the matching contract.
 
 Multi-arch: `linux/amd64` and `linux/arm64`.
 

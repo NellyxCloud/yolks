@@ -1,42 +1,62 @@
 {
-  "_comment": "Nellyx webhost: nginx mainline + PHP 8.4 FPM from ghcr.io/nellyxcloud/yolks:webhost. The entrypoint renders the nginx vhost on SERVER_PORT, starts php-fpm and then runs STARTUP.",
-  "meta": {
-    "version": "PTDL_v2",
-    "update_url": null
-  },
-  "exported_at": "2026-12-04T00:00:00+00:00",
-  "name": "Webhost (Nginx + PHP 8.4)",
-  "author": "nodo@nellyx",
-  "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. The document root defaults to /home/container/public; nginx listens on the server's allocated port.",
-  "features": null,
-  "docker_images": {
-    "Nginx mainline + PHP 8.4": "ghcr.io/nellyxcloud/yolks:webhost"
-  },
-  "file_denylist": [],
-  "startup": "nginx -c /tmp/nellyx-webhost/nginx.conf -g 'daemon off;'",
-  "config": {
-    "files": "{}",
-    "startup": "{\"done\": \"ready\"}",
-    "logs": "{}",
-    "stop": "^C"
-  },
-  "scripts": {
-    "installation": {
-      "script": "#!/bin/bash\nmkdir -p /mnt/server/public\nif [ ! -f /mnt/server/public/index.php ]; then\ncat > /mnt/server/public/index.php <<'PHP'\n<?php\necho \"Nellyx webhost: PHP \" . PHP_VERSION . PHP_EOL;\nPHP\nfi\n",
-      "container": "ghcr.io/nellyxcloud/yolks:webhost",
-      "entrypoint": "bash"
-    }
-  },
-  "variables": [
-    {
-      "name": "Document root",
-      "description": "Directory nginx serves. Falls back to /home/container when it does not exist.",
-      "env_variable": "DOCUMENT_ROOT",
-      "default_value": "/home/container/public",
-      "user_viewable": true,
-      "user_editable": true,
-      "rules": "required|string|max:255",
-      "field_type": "text"
-    }
-  ]
+    "_comment": "Nellyx webhost: nginx mainline + PHP 8.4 FPM from ghcr.io/nellyxcloud/yolks:webhost. The entrypoint renders the vhost on SERVER_PORT, starts php-fpm and then runs STARTUP. Set SSL_CERT and SSL_KEY to serve HTTPS (http2) instead of HTTP.",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-04T00:00:00+00:00",
+    "name": "Webhost (Nginx + PHP 8.4)",
+    "author": "nodo@nellyx",
+    "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. The server root is the webroot; point DOCUMENT_ROOT at a subfolder if the app needs one. nginx listens on the server's allocated port, over HTTP or HTTPS when a certificate is set.",
+    "features": null,
+    "docker_images": {
+        "Nginx mainline + PHP 8.4": "ghcr.io/nellyxcloud/yolks:webhost"
+    },
+    "file_denylist": [],
+    "startup": "nginx -c /tmp/nellyx-webhost/nginx.conf -g 'daemon off;'",
+    "config": {
+        "files": "{}",
+        "startup": "{\"done\": \"ready\"}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nif [ ! -f /mnt/server/index.php ]; then\ncat > /mnt/server/index.php <<'PHP'\n<?php\necho \"Nellyx webhost: PHP \" . PHP_VERSION . PHP_EOL;\nPHP\nfi\n",
+            "container": "ghcr.io/nellyxcloud/yolks:webhost",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Document root",
+            "description": "Directory nginx serves, relative to /home/container. Falls back to /home/container when it does not exist.",
+            "env_variable": "DOCUMENT_ROOT",
+            "default_value": "/home/container",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "TLS certificate",
+            "description": "Path to the certificate chain. Set it together with the private key to serve HTTPS with http2 instead of HTTP.",
+            "env_variable": "SSL_CERT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "TLS private key",
+            "description": "Path to the private key that matches TLS certificate.",
+            "env_variable": "SSL_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        }
+    ]
 }
