@@ -1,0 +1,42 @@
+{
+  "_comment": "Nellyx webhost: nginx mainline + PHP 8.4 FPM from ghcr.io/nellyxcloud/yolks:webhost. The entrypoint renders the nginx vhost on SERVER_PORT, starts php-fpm and then runs STARTUP.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-04T00:00:00+00:00",
+  "name": "Webhost (Nginx + PHP 8.4)",
+  "author": "nodo@nellyx",
+  "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. The document root defaults to /home/container/public; nginx listens on the server's allocated port.",
+  "features": null,
+  "docker_images": {
+    "Nginx mainline + PHP 8.4": "ghcr.io/nellyxcloud/yolks:webhost"
+  },
+  "file_denylist": [],
+  "startup": "nginx -c /tmp/nellyx-webhost/nginx.conf -g 'daemon off;'",
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\": \"ready\"}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nmkdir -p /mnt/server/public\nif [ ! -f /mnt/server/public/index.php ]; then\ncat > /mnt/server/public/index.php <<'PHP'\n<?php\necho \"Nellyx webhost: PHP \" . PHP_VERSION . PHP_EOL;\nPHP\nfi\n",
+      "container": "ghcr.io/nellyxcloud/yolks:webhost",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Document root",
+      "description": "Directory nginx serves. Falls back to /home/container when it does not exist.",
+      "env_variable": "DOCUMENT_ROOT",
+      "default_value": "/home/container/public",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:255",
+      "field_type": "text"
+    }
+  ]
+}
