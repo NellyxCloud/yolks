@@ -7,6 +7,18 @@ export INTERNAL_IP
 
 PORT="${SERVER_PORT:-80}"
 ROOT="${DOCUMENT_ROOT:-/home/container}"
+
+# ROOT and the TLS paths are written into nginx.conf. A newline, a semicolon or
+# a quote would close the directive and let a user inject config, so only a
+# plain path survives.
+plain_path() {
+    [[ $1 =~ ^[A-Za-z0-9/._-]+$ ]]
+}
+
+case "$ROOT" in
+    /home/container|/home/container/*) plain_path "$ROOT" || ROOT=/home/container ;;
+    *) ROOT=/home/container ;;
+esac
 [ -d "$ROOT" ] || ROOT=/home/container
 
 # Wings mounts the root filesystem read-only and only /tmp writable, so every
@@ -16,7 +28,7 @@ RUN=/tmp/nellyx-webhost
 rm -rf "$RUN"
 mkdir -p "$RUN"/client_body "$RUN"/proxy "$RUN"/fastcgi "$RUN"/uwsgi "$RUN"/scgi "$RUN"/sessions
 
-if [ -n "${SSL_CERT:-}" ] && [ -n "${SSL_KEY:-}" ] && [ -f "$SSL_CERT" ] && [ -f "$SSL_KEY" ]; then
+if [ -n "${SSL_CERT:-}" ] && [ -n "${SSL_KEY:-}" ] && plain_path "$SSL_CERT" && plain_path "$SSL_KEY" && [ -f "$SSL_CERT" ] && [ -f "$SSL_KEY" ]; then
     LISTEN="listen $PORT ssl;"
     TLS="http2 on;
     ssl_certificate $SSL_CERT;
@@ -144,13 +156,10 @@ for _ in $(seq 1 30); do
     sleep 0.5
 done
 
-# Convert all of the "{{VARIABLE}}" parts of the command into the expected shell
-# variable format of "${VARIABLE}" before evaluating the string and automatically
-# replacing the values.
-PARSED=$(echo "$STARTUP" | sed -e 's/{{/${/g' -e 's/}}/}/g')
-
+# The startup command is fixed by this image. The egg's startup field is
+# informational: running STARTUP here would let a user open a shell in the panel
+# console by setting /bin/bash or /bin/ash.
 printf "\033[1m\033[33mnodo@nellyx~ \033[0m"
-echo "$PARSED"
+echo "nginx -c $RUN/nginx.conf -g 'daemon off;'"
 echo "ready"
-# shellcheck disable=SC2086
-eval "$PARSED"
+exec nginx -c "$RUN/nginx.conf" -g 'daemon off;'

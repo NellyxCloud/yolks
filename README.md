@@ -39,6 +39,15 @@ Eggs depend on these and they must not change:
 Renaming these breaks every server already installed. Branding lives in the
 entrypoint prompt (`nodo@nellyx~`) and the OCI labels, nothing else.
 
+## Not the runtime catalog
+
+This repository is not what `NellyxAgent` runs. Application runtimes (Node, Bun,
+Python, Deno, Go, PHP, static) live in
+[`NellyxCloud/runtimes`](https://github.com/NellyxCloud/runtimes) and follow a
+different contract: uid 1000, `/home/nellyx/app`, `PORT`, `INSTALL_COMMAND`.
+Mixing the two breaks the service — an image from here has no
+`nellyx-entrypoint` and never reads `PORT`.
+
 ## Builds
 
 `.github/workflows/images.yml` builds and pushes on every change to a tag
@@ -56,7 +65,11 @@ rebuild is a security update.
 container. Wings mounts the root filesystem read-only, so on boot
 `/entrypoint.sh` generates the vhost, the php-fpm pool and every temp path under
 `/tmp/nellyx-webhost` — outside the server folder, so the file manager never
-shows them — starts php-fpm and then evaluates `STARTUP`.
+shows them — starts php-fpm and execs nginx.
+
+The startup command is fixed by the image and `STARTUP` is not evaluated. The
+egg's startup field is informational: a user who sets `/bin/bash` or `/bin/ash`
+there gets the same nginx as everyone else, not a shell in the panel console.
 
 The server root is the webroot: uploaded files land where nginx serves them, and
 `DOCUMENT_ROOT` (Startup tab) points it at a subfolder when the app needs one.

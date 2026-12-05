@@ -1,5 +1,5 @@
 {
-    "_comment": "Nellyx webhost: nginx mainline + PHP 8.4 FPM from ghcr.io/nellyxcloud/yolks:webhost. The entrypoint renders the vhost on SERVER_PORT, starts php-fpm and then runs STARTUP. Set SSL_CERT and SSL_KEY to serve HTTPS (http2) instead of HTTP.",
+    "_comment": "Nellyx webhost: nginx mainline + PHP 8.4 FPM from ghcr.io/nellyxcloud/yolks:webhost. The entrypoint renders the vhost on SERVER_PORT, starts php-fpm and execs nginx itself. The startup command below is informational: the image ignores it, so setting /bin/bash there cannot open a shell. Set SSL_CERT and SSL_KEY to serve HTTPS (http2) instead of HTTP.",
     "meta": {
         "version": "PTDL_v2",
         "update_url": null
@@ -7,7 +7,7 @@
     "exported_at": "2026-12-04T00:00:00+00:00",
     "name": "Webhost (Nginx + PHP 8.4)",
     "author": "nodo@nellyx",
-    "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. The server root is the webroot; point DOCUMENT_ROOT at a subfolder if the app needs one. nginx listens on the server's allocated port, over HTTP or HTTPS when a certificate is set.",
+    "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. The server root is the webroot; point DOCUMENT_ROOT at a subfolder if the app needs one. nginx listens on the server's allocated port, over HTTP or HTTPS when a certificate is set. The startup command is fixed by the image: editing it in the Startup tab does not change what runs and cannot open a shell.",
     "features": null,
     "docker_images": {
         "Nginx mainline + PHP 8.4": "ghcr.io/nellyxcloud/yolks:webhost"
@@ -30,7 +30,7 @@
     "variables": [
         {
             "name": "Document root",
-            "description": "Directory nginx serves, relative to /home/container. Falls back to /home/container when it does not exist.",
+            "description": "Absolute path under /home/container that nginx serves. Anything outside the server folder, or a path that does not exist, falls back to /home/container.",
             "env_variable": "DOCUMENT_ROOT",
             "default_value": "/home/container",
             "user_viewable": true,
