@@ -22,8 +22,8 @@ esac
 [ -d "$ROOT" ] || ROOT=/home/container
 
 # Wings mounts the root filesystem read-only and only /tmp writable, so every
-# file nginx and php-fpm write at runtime lives here. The egg's startup points
-# nginx at $RUN/nginx.conf.
+# file nginx and php-fpm write at runtime lives here. nginx is started with
+# -c $RUN/nginx.conf below.
 RUN=/tmp/nellyx-webhost
 rm -rf "$RUN"
 mkdir -p "$RUN"/client_body "$RUN"/proxy "$RUN"/fastcgi "$RUN"/uwsgi "$RUN"/scgi "$RUN"/sessions
