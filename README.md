@@ -11,15 +11,19 @@ Images: `ghcr.io/nellyxcloud/yolks:<tag>`
 | - | - |
 | `java_25` | every Minecraft egg (Vanilla, Paper, Purpur, Fabric, Quilt, Sponge, NeoForge, Forge…) |
 | `debian` | Go, generic Debian-based eggs, and `dotnet_7` as its base |
-| `nodejs_12` | Node.JS |
 | `nodejs_18` `nodejs_20` `nodejs_22` `nodejs_24` `nodejs_26` | Node LTS, picked per egg |
 | `python_3.7` … `python_3.15` | Python, picked per egg |
 | `node_lts_python_3.12` | Node 26 LTS + Python 3.12 in one image |
 | `webhost` | nginx mainline + PHP 8.4 (own egg, `eggs/webhost.json`) |
-| `rust_1.31` | Rust |
+| `rust_latest` | Rust, `stable` toolchain |
+| `rust_1.31` | legacy, kept for servers pinned to it |
+| `nodejs_12` | legacy, kept for servers pinned to it |
 | `bun_canary` | Bun |
 | `voice_mumble` | Mumble |
-| `dotnet_7` | Vintage Story |
+| `dotnet_7` `dotnet_8` | Vintage Story, picked per egg |
+
+The eggs our panel actually runs live in `eggs/prod/` (see its README). They are
+the production eggs with `docker_images` repointed here, nothing else.
 
 The versioned Node and Python tags share one Dockerfile per family and take the
 upstream base as a build argument, so adding a version is a matrix line, not a
@@ -53,7 +57,7 @@ Mixing the two breaks the service — an image from here has no
 `.github/workflows/images.yml` builds and pushes on every change to a tag
 directory and rebuilds everything weekly (Mondays 04:00 UTC) so base-image
 security updates land without a commit. `debian` builds first because
-`dotnet_7` builds from it.
+`dotnet_7` and `dotnet_8` build from it.
 
 `.github/workflows/webhost.yml` is separate and runs daily: the image follows
 `nginx:mainline-trixie` and Debian trixie's `php8.4-*` packages, so every

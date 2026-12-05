@@ -71,9 +71,15 @@ jobs:
           - tag: dotnet_7
             context: ./dotnet
             file: ./dotnet/7/Dockerfile
+          - tag: dotnet_8
+            context: ./dotnet
+            file: ./dotnet/8/Dockerfile
           - tag: rust_1.31
             context: ./rust
             file: ./rust/1.31/Dockerfile
+          - tag: rust_latest
+            context: ./rust
+            file: ./rust/latest/Dockerfile
           - tag: node_lts_python_3.12
             context: ./combo
             file: ./combo/Dockerfile
