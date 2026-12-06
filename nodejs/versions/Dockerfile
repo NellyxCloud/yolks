@@ -14,6 +14,12 @@ RUN         apt update \
                 libtool iputils-ping libnss3 tini \
             && useradd -m -d /home/container container
 
+# The 5/19 egg startup compares MAIN_FILE against the literal "*.js", so every
+# server on it runs /usr/local/bin/ts-node, not node. Upstream ships these
+# globally and the servers exist today because of it; dropping them would kill
+# those servers on the next restart.
+RUN         npm install --global ts-node typescript tsx
+
 USER        container
 ENV         USER=container HOME=/home/container
 WORKDIR     /home/container

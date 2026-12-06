@@ -18,7 +18,7 @@ Images: `ghcr.io/nellyxcloud/yolks:<tag>`
 | `rust_latest` | Rust, `stable` toolchain |
 | `rust_1.31` | legacy, kept for servers pinned to it |
 | `nodejs_12` | legacy, kept for servers pinned to it |
-| `bun_canary` | Bun |
+| `bun_canary` `bun_latest` | Bun, channel picked per egg |
 | `voice_mumble` | Mumble |
 | `dotnet_7` `dotnet_8` | Vintage Story, picked per egg |
 

@@ -65,6 +65,9 @@ jobs:
           - tag: bun_canary
             context: ./bun
             file: ./bun/canary/Dockerfile
+          - tag: bun_latest
+            context: ./bun
+            file: ./bun/latest/Dockerfile
           - tag: voice_mumble
             context: ./voice/mumble
             file: ./voice/mumble/Dockerfile
