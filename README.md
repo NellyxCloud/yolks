@@ -9,7 +9,7 @@ Images: `ghcr.io/nellyxcloud/yolks:<tag>`
 
 | Tag | Used by |
 | - | - |
-| `java_25` | every Minecraft egg (Vanilla, Paper, Purpur, Fabric, Quilt, Sponge, NeoForge, Forge…) |
+| `java_25` | every Minecraft egg and Java-based applications |
 | `debian` | Go, generic Debian-based eggs, and `dotnet_7` as its base |
 | `nodejs_18` `nodejs_20` `nodejs_22` `nodejs_24` `nodejs_26` | Node LTS, picked per egg |
 | `python_3.7` … `python_3.15` | Python, picked per egg |
@@ -21,9 +21,6 @@ Images: `ghcr.io/nellyxcloud/yolks:<tag>`
 | `bun_canary` `bun_latest` | Bun, channel picked per egg |
 | `voice_mumble` | Mumble |
 | `dotnet_7` `dotnet_8` | Vintage Story, picked per egg |
-
-The eggs our panel actually runs live in `eggs/prod/` (see its README). They are
-the production eggs with `docker_images` repointed here, nothing else.
 
 The versioned Node and Python tags share one Dockerfile per family and take the
 upstream base as a build argument, so adding a version is a matrix line, not a
@@ -71,10 +68,6 @@ container. Wings mounts the root filesystem read-only, so on boot
 `/tmp/nellyx-webhost` — outside the server folder, so the file manager never
 shows them — starts php-fpm and execs nginx.
 
-The startup command is fixed by the image and `STARTUP` is not evaluated. The
-egg's startup field is informational: a user who sets `/bin/bash` or `/bin/ash`
-there gets the same nginx as everyone else, not a shell in the panel console.
-
 The server root is the webroot: uploaded files land where nginx serves them, and
 `DOCUMENT_ROOT` (Startup tab) points it at a subfolder when the app needs one.
 Dotfiles and `*.pem` / `*.key` / `*.crt` are refused, static assets get gzip and
@@ -83,7 +76,7 @@ HTTPS with http2. The egg in `eggs/webhost.json` is the matching contract.
 
 Multi-arch: `linux/amd64` and `linux/arm64`.
 
-## Licence
+## License
 
 MIT, see [LICENSE.md](LICENSE.md). The Dockerfiles and entrypoints are the work
 of the original yolks authors; the `author` labels and the copyright headers in
