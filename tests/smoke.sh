@@ -35,10 +35,15 @@ tmpdir="$(mktemp -d)"
 name="yolks-smoke-$tag"
 cleanup() {
 	docker rm -f "$name" >/dev/null 2>&1 || true
-	rm -rf "$tmpdir"
+	# The container creates files as its own uid, so it is the one that has to
+	# delete them; rm on the host fails when the CI runner is not root.
+	docker run --rm --entrypoint sh -v "$tmpdir:/w" "$image" \
+		-c 'rm -rf /w/* /w/.[!.]*' >/dev/null 2>&1 || true
+	rmdir "$tmpdir" 2>/dev/null || true
 }
 trap cleanup EXIT
 
+docker rm -f "$name" >/dev/null 2>&1 || true
 cp -r "$(dirname "$0")/demos/$lang/." "$tmpdir"
 chmod -R a+rwX "$tmpdir"
 

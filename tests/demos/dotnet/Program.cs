@@ -1,9 +1,13 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 
-var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+var port = int.Parse(Environment.GetEnvironmentVariable("PORT") ?? "8080");
 var name = Environment.GetEnvironmentVariable("SERVICE_NAME") ?? "Nellyx Service";
 var runtime = Environment.Version.ToString();
+
+var health = "{\"status\":\"ok\",\"runtime\":\"dotnet\",\"version\":\"" + runtime
+    + "\",\"service\":\"" + name + "\",\"port\":" + port + "}";
 
 var page = $@"<!doctype html>
 <html lang=""es""><head><meta charset=""utf-8""><title>{name}</title>
@@ -16,24 +20,24 @@ h1{{margin:0 0 .5rem;font-size:2rem}} strong{{color:#d14124}} code{{font-family:
 <p>Demo de <code>tests/demos/dotnet</code>. <a href=""/health"" style=""color:#d14124"">/health</a></p>
 </body></html>";
 
-var listener = new HttpListener();
-listener.Prefixes.Add($"http://0.0.0.0:{port}/");
+var listener = new TcpListener(IPAddress.Any, port);
 listener.Start();
 Console.WriteLine($"demo dotnet escuchando en :{port}");
 
 while (true)
 {
-    var context = await listener.GetContextAsync();
-    var path = context.Request.Url?.AbsolutePath ?? "/";
+    using var client = await listener.AcceptTcpClientAsync();
+    using var stream = client.GetStream();
+    using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, leaveOpen: true);
+
+    var requestLine = await reader.ReadLineAsync() ?? string.Empty;
+    var path = requestLine.Split(' ').ElementAtOrDefault(1) ?? "/";
     var isHealth = path is "/health" or "/healthz";
 
-    var body = isHealth
-        ? $"{{\"status\":\"ok\",\"runtime\":\"dotnet\",\"version\":\"{runtime}\",\"service\":\"{name}\",\"port\":{port}}}"
-        : page;
+    var body = Encoding.UTF8.GetBytes(isHealth ? health : page);
+    var contentType = isHealth ? "application/json" : "text/html; charset=utf-8";
+    var head = $"HTTP/1.1 200 OK\r\nContent-Type: {contentType}\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n";
 
-    var bytes = Encoding.UTF8.GetBytes(body);
-    context.Response.ContentType = isHealth ? "application/json" : "text/html; charset=utf-8";
-    context.Response.ContentLength64 = bytes.Length;
-    await context.Response.OutputStream.WriteAsync(bytes);
-    context.Response.Close();
+    await stream.WriteAsync(Encoding.ASCII.GetBytes(head));
+    await stream.WriteAsync(body);
 }
