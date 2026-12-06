@@ -14,6 +14,7 @@ on:
       - "python/**"
       - "rust/**"
       - "voice/**"
+      - "tests/**"
       - ".github/workflows/images.yml"
   workflow_dispatch:
   schedule:
@@ -186,3 +187,35 @@ jobs:
           build-args: PYTHON_TAG=${{ matrix.base }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # A published image that cannot run a service is worse than a failed build:
+  # every server on that tag would exit on its next restart. Each demo is a
+  # zero-dependency HTTP server started through the image's own STARTUP, in the
+  # same /home/container and uid the egg gets.
+  smoke:
+    name: "smoke:${{ matrix.tag }}"
+    needs: [debian, images, nodejs, python]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tag:
+          - nodejs_24
+          - bun_latest
+          - python_3.12
+          - java_25
+          - rust_latest
+          - dotnet_8
+          - webhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Smoke test
+        run: ./tests/smoke.sh ${{ matrix.tag }}
