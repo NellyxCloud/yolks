@@ -41,10 +41,18 @@ fi
 
 # Under Wings the container already runs as the node user; only when started as
 # root (plain docker run) do the workers have to be dropped explicitly.
+FPM_ARGS=()
 if [ "$(id -u)" = "0" ]; then
     NGINX_USER="user container;"
     FPM_USER="user = container
 group = container"
+    # A node with Wings' rootless mode sets container_uid 0 and mounts its own
+    # /etc/passwd, so `container` resolves to uid 0 here. php-fpm exits with
+    # "please specify user and group other than root" unless -R is passed; the
+    # container is already root, so this does not widen what it can do.
+    if [ "$(id -u container 2>/dev/null)" = "0" ]; then
+        FPM_ARGS+=(-R)
+    fi
 else
     NGINX_USER=""
     FPM_USER=""
@@ -147,7 +155,7 @@ http {
 }
 EOF
 
-php-fpm8.4 -y "$RUN/php-fpm.conf" &
+php-fpm8.4 "${FPM_ARGS[@]}" -y "$RUN/php-fpm.conf" &
 
 # nginx answers 502 until the socket exists, and on a loaded node php-fpm takes
 # a few seconds to bind it.
@@ -155,6 +163,7 @@ for _ in $(seq 1 30); do
     [ -S "$RUN/php-fpm.sock" ] && break
     sleep 0.5
 done
+[ -S "$RUN/php-fpm.sock" ] || echo "php-fpm did not start, requests will answer 502" >&2
 
 # The startup command is fixed by this image. The egg's startup field is
 # informational: running STARTUP here would let a user open a shell in the panel
