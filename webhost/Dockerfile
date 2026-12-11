@@ -16,7 +16,8 @@ RUN         apt-get update \
             && useradd -m -d /home/container -s /bin/bash container
 
 COPY        --chown=root:root ./entrypoint.sh /entrypoint.sh
-RUN         chmod +x /entrypoint.sh
+COPY        --chown=root:root ./composer-deps.sh /composer-deps.sh
+RUN         chmod +x /entrypoint.sh /composer-deps.sh
 
 WORKDIR     /home/container
 STOPSIGNAL  SIGINT

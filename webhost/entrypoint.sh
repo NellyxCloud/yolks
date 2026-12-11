@@ -165,6 +165,11 @@ for _ in $(seq 1 30); do
 done
 [ -S "$RUN/php-fpm.sock" ] || echo "php-fpm did not start, requests will answer 502" >&2
 
+# Dependencies are installed once by the egg's install script, but the panel can
+# ask for more on start through ADDITIONAL_COMPOSER_MODULES / FORCE_INSTALL.
+# A broken package reports here instead of keeping nginx from booting.
+/composer-deps.sh "$ROOT" || echo "composer install failed, serving the current vendor/" >&2
+
 # The startup command is fixed by this image. The egg's startup field is
 # informational: running STARTUP here would let a user open a shell in the panel
 # console by setting /bin/bash or /bin/ash.

@@ -7,7 +7,7 @@
     "exported_at": "2026-12-04T00:00:00+00:00",
     "name": "Webhost (Nginx + PHP 8.4)",
     "author": "nodo@nellyx",
-    "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. The server root is the webroot; point DOCUMENT_ROOT at a subfolder if the app needs one. nginx listens on the server's allocated port, over HTTP or HTTPS when a certificate is set. The startup command is fixed by the image: editing it in the Startup tab does not change what runs and cannot open a shell.",
+    "description": "Nginx mainline serving PHP 8.4 through php-fpm, with composer available. When the document root has a composer.json its dependencies are installed by the install script; ADDITIONAL_COMPOSER_MODULES and FORCE_INSTALL extend or redo that on startup. The server root is the webroot; point DOCUMENT_ROOT at a subfolder if the app needs one. nginx listens on the server's allocated port, over HTTP or HTTPS when a certificate is set. The startup command is fixed by the image: editing it in the Startup tab does not change what runs and cannot open a shell.",
     "features": null,
     "docker_images": {
         "Nginx mainline + PHP 8.4": "ghcr.io/nellyxcloud/yolks:webhost"
@@ -22,7 +22,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\nif [ ! -f /mnt/server/index.php ]; then\ncat > /mnt/server/index.php <<'PHP'\n<?php\necho \"Nellyx webhost: PHP \" . PHP_VERSION . PHP_EOL;\nPHP\nfi\n",
+            "script": "#!/bin/bash\nif [ ! -f /mnt/server/index.php ]; then\ncat > /mnt/server/index.php <<'PHP'\n<?php\necho \"Nellyx webhost: PHP \" . PHP_VERSION . PHP_EOL;\nPHP\nfi\n\n# Composer dependencies of an uploaded project. Failing here fails the install\n# instead of leaving a site that answers 500 on every request.\nif [ -f /mnt/server/composer.json ]; then\n    /composer-deps.sh /mnt/server || exit 1\n    # The installer runs as root; the server folder belongs to the runtime user.\n    for f in vendor composer.json composer.lock; do\n        if [ -e \"/mnt/server/$f\" ]; then\n            chown -R --reference=/mnt/server \"/mnt/server/$f\"\n        fi\n    done\nfi\n",
             "container": "ghcr.io/nellyxcloud/yolks:webhost",
             "entrypoint": "bash"
         }
@@ -56,6 +56,26 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Additional Composer packages",
+            "description": "Space or comma separated packages installed on startup when composer.json does not declare them yet, e.g. laravel/framework. Needs composer.json in the document root.",
+            "env_variable": "ADDITIONAL_COMPOSER_MODULES",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Force Composer install",
+            "description": "Run composer install on every startup even when vendor/ already exists, to pick up a composer.json edited by hand. Leave it at 0 to install only when vendor/ is missing.",
+            "env_variable": "FORCE_INSTALL",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:5",
             "field_type": "text"
         }
     ]
