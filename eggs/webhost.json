@@ -70,12 +70,12 @@
         },
         {
             "name": "Force Composer install",
-            "description": "Run composer install on every startup even when vendor/ already exists, to pick up a composer.json edited by hand. Leave it at 0 to install only when vendor/ is missing.",
+            "description": "Run composer install on every startup even when vendor/ already exists, to pick up a composer.json edited by hand. Off installs only when vendor/ is missing.",
             "env_variable": "FORCE_INSTALL",
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:5",
+            "rules": "nullable|boolean",
             "field_type": "text"
         }
     ]

@@ -35,8 +35,10 @@ for module in $modules; do
     composer require --no-interaction --no-progress --no-ansi "$module" || exit 1
 done
 
-case "$force" in
-    1|true|TRUE|yes|YES)
+# The panel renders this as a switch and sends 1/0; the other spellings are for
+# people setting it by hand through the API or the container environment.
+case "${force,,}" in
+    1|true|yes)
         composer install --no-interaction --no-progress --no-ansi || exit 1
         ;;
     *)
